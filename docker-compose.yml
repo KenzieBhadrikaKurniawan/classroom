@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # Komponen Database (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - db_data:/var/lib/postgresql/data # Agar data tidak hilang (Persistence)
+    networks:
+      - microservices_net
+
+  # Komponen Backend (Python)
+  backend:
+    build: ./backend
+    restart: always
+    environment:
+      - DB_HOST=db
+      - DB_USER=${DB_USER}
+      - DB_PASS=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+    depends_on:
+      - db
+    networks:
+      - microservices_net
+
+  # Komponen Frontend (Svelte)
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173" # Akses aplikasi via browser di localhost:5173
+    depends_on:
+      - backend
+    networks:
+      - microservices_net
+
+networks:
+  microservices_net:
+    driver: bridge
+
+volumes:
+  db_data: # Definisi volume untuk database
